@@ -1,6 +1,6 @@
 {
   "$schema": "https://sing-box.sagernet.org/schema.json",
-  "log": {"disabled": false, "level": "info", "timestamp": true},
+  "log": {"disabled": false, "level": "warn", "timestamp": true},
   "dns": {
     "servers": [
       {
@@ -13,33 +13,85 @@
         }
       },
       {"tag": "google", "type": "https", "server": "dns.google", "domain_resolver": "hosts", "detour": "✈️proxy"},
-      {"tag": "ali", "type": "https", "server": "dns.alidns.com", "domain_resolver": {"server": "hosts", "strategy": "prefer_ipv4"}},
+      {"tag": "ali", "type": "h3", "server": "dns.alidns.com", "domain_resolver": {"server": "hosts", "strategy": "prefer_ipv4"}},
       {"tag": "pub", "type": "https", "server": "doh.pub", "domain_resolver": {"server": "hosts", "strategy": "prefer_ipv4"}}
     ],
     "rules": [
       {"clash_mode": "Global", "action": "route", "server": "google"},
-      {"clash_mode": "Direct", "action": "evaluate", "server": "ali", "tag": "direct-ali"},
-      {"clash_mode": "Direct", "action": "evaluate", "server": "pub", "tag": "direct-pub"},
-      {"match_response": "direct-ali", "response_rcode": "NOERROR", "action": "respond", "race": true},
-      {"match_response": "direct-pub", "response_rcode": "NOERROR", "action": "respond", "race": true},
-      {"match_response": "direct-ali", "action": "respond"},
-      {"match_response": "direct-pub", "action": "respond"},
-      {"clash_mode": "Direct", "action": "predefined", "rcode": "SERVFAIL"},
-      {"rule_set": "adblock", "action": "predefined", "rcode": "NXDOMAIN"},
-      {"query_type": ["SVCB", "HTTPS"], "action": "predefined", "rcode": "NOERROR"},
-      {"rule_set": "google", "action": "route", "server": "google"},
-      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "evaluate", "server": "ali", "tag": "ali-res"},
-      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "evaluate", "server": "pub", "tag": "pub-res"},
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [{"clash_mode": "Direct", "invert": true}, {"rule_set": "adblock"}],
+        "action": "predefined",
+        "rcode": "NXDOMAIN"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [{"clash_mode": "Direct", "invert": true}, {"query_type": ["SVCB", "HTTPS"]}],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "domain_suffix": [".in-addr.arpa", ".ip6.arpa"],
+        "query_type": ["PTR"],
+        "action": "predefined",
+        "rcode": "NXDOMAIN"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {"clash_mode": "Direct", "invert": true},
+          {"inbound": "tun-in", "process_name": ["Motrix", "aria2c"], "invert": true},
+          {"rule_set": ["youtube", "google", "ai", "telegram", "netflix", "disney", "hbo", "hulu", "tiktok", "instagram", "paypal"]}
+        ],
+        "action": "route",
+        "server": "google"
+      },
+      {
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {"clash_mode": "Direct"},
+          {"inbound": "tun-in", "process_name": ["Motrix", "aria2c"]},
+          {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"]}
+        ],
+        "action": "evaluate",
+        "server": "ali",
+        "tag": "ali-res"
+      },
+      {
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {"clash_mode": "Direct"},
+          {"inbound": "tun-in", "process_name": ["Motrix", "aria2c"]},
+          {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"]}
+        ],
+        "action": "evaluate",
+        "server": "pub",
+        "tag": "pub-res"
+      },
       {"match_response": "ali-res", "response_rcode": "NOERROR", "action": "respond", "race": true},
       {"match_response": "pub-res", "response_rcode": "NOERROR", "action": "respond", "race": true},
       {"match_response": "ali-res", "action": "respond"},
       {"match_response": "pub-res", "action": "respond"},
-      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "predefined", "rcode": "SERVFAIL"},
-      {"query_type": ["A", "AAAA"], "action": "route", "server": "google"}
+      {
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {"clash_mode": "Direct"},
+          {"inbound": "tun-in", "process_name": ["Motrix", "aria2c"]},
+          {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"]}
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      }
     ],
     "final": "google",
     "cache_capacity": 16384,
-    "optimistic": {"enabled": true, "timeout": "5m0s"},
+    "optimistic": {"enabled": true, "timeout": "24h0m0s"},
     "reverse_mapping": true,
     "strategy": "prefer_ipv4"
   },
@@ -48,32 +100,27 @@
     {"tag": "rules-download", "version": 2, "detour": "⚡️Auto"}
   ],
   "inbounds": [
-    {"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"], "auto_route": true, "strict_route": false, "mtu": 1400},
+    {"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"], "auto_route": true, "strict_route": false, "mtu": 1500},
     {"type": "mixed", "tag": "mixed-in", "listen": "::", "listen_port": 7890}
   ],
   "route": {
     "rules": [
-      {"type": "logical", "mode": "or", "rules": [{"port": 53}, {"protocol": "dns"}], "action": "hijack-dns"},
-      {"rule_set": "vpn", "outbound": "vpn"},
+      {"port": 53, "action": "hijack-dns"},
+      {"rule_set": "vpn", "action": "route", "outbound": "vpn"},
       {"ip_is_private": true, "action": "route", "outbound": "direct"},
       {"clash_mode": "Direct", "action": "route", "outbound": "direct"},
-      {"inbound": "tun-in", "process_name": ["Motrix", "aria2c"], "action": "route", "outbound": "direct"},
-      {"action": "sniff", "timeout": "100ms"},
       {"clash_mode": "Global", "action": "route", "outbound": "✈️proxy"},
+      {"inbound": "tun-in", "process_name": ["Motrix", "aria2c"], "action": "route", "outbound": "direct"},
+      {"port": 123, "network": "udp", "action": "route", "outbound": "direct"},
+      {"rule_set": "cn_ip", "action": "route", "outbound": "direct"},
+      {"rule_set": "telegram_ip", "action": "route", "outbound": "✈️Telegram"},
+      {"action": "sniff", "timeout": "50ms"},
+      {"protocol": "dns", "action": "hijack-dns"},
       {"protocol": "ntp", "action": "route", "outbound": "direct"},
       {"rule_set": "adblock", "action": "reject", "no_drop": true},
-      {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"]},
-          {"rule_set": "google", "invert": true}
-        ],
-        "action": "route",
-        "outbound": "direct"
-      },
       {"rule_set": "youtube", "action": "route", "outbound": "🎬Media"},
       {"rule_set": "google", "action": "route", "outbound": "🤖AI"},
+      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "route", "outbound": "direct"},
       {"rule_set": "spotify", "action": "route", "outbound": "🎶Spotify"},
       {"rule_set": "ai", "action": "route", "outbound": "🤖AI"},
       {"rule_set": "tiktok", "action": "route", "outbound": "🎵TikTok"},
@@ -81,8 +128,7 @@
       {"rule_set": "paypal", "action": "route", "outbound": "💳PayPal"},
       {"rule_set": "emby", "action": "route", "outbound": "📺Emby"},
       {"rule_set": ["netflix", "disney", "hbo", "hulu"], "action": "route", "outbound": "🎬Media"},
-      {"rule_set": ["telegram", "telegram_ip"], "action": "route", "outbound": "✈️Telegram"},
-      {"rule_set": "cn_ip", "action": "route", "outbound": "direct"}
+      {"rule_set": "telegram", "action": "route", "outbound": "✈️Telegram"}
     ],
     "auto_detect_interface": true,
     "find_process": true,
@@ -125,45 +171,45 @@
     {"tag": "🎬Media", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto"], "default": "✈️proxy"},
     {
       "tag": "🇭🇰Hong Kong", "type": "urltest", "outbounds": ["{all}"],
-      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true,
+      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": false,
       "filter": [{"action": "include", "keywords": ["🇭🇰|HK|hk|香港|港|HongKong"]}]
     },
     {
       "tag": "🇹🇼Taiwan", "type": "urltest", "outbounds": ["{all}"],
-      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true,
+      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": false,
       "filter": [{"action": "include", "keywords": ["🇹🇼|TW|tw|台湾|臺灣|台|Taiwan"]}]
     },
     {
       "tag": "🇯🇵Japan", "type": "urltest", "outbounds": ["{all}"],
-      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true,
+      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": false,
       "filter": [{"action": "include", "keywords": ["🇯🇵|JP|jp|日本|日|Japan"]}]
     },
     {
       "tag": "🇰🇷Korea", "type": "urltest", "outbounds": ["{all}"],
-      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true,
+      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": false,
       "filter": [{"action": "include", "keywords": ["🇰🇷|KR|kr|韩国|韓國|Korea|Seoul"]}]
     },
     {
       "tag": "🇸🇬Singapore", "type": "urltest", "outbounds": ["{all}"],
-      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true,
+      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": false,
       "filter": [{"action": "include", "keywords": ["🇸🇬|SG|sg|新加坡|狮|Singapore"]}]
     },
     {
       "tag": "🇺🇸United States", "type": "urltest", "outbounds": ["{all}"],
-      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true,
+      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": false,
       "filter": [{"action": "include", "keywords": ["🇺🇸|US|us|美国|美|United States"]}]
     },
     {
       "tag": "🌍Other", "type": "urltest", "outbounds": ["{all}"],
-      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true,
+      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": false,
       "filter": [{"action": "exclude", "keywords": ["🇭🇰|HK|hk|香港|香|🇹🇼|TW|tw|台湾|台|🇸🇬|SG|sg|新加坡|狮|🇯🇵|JP|jp|日本|日|🇺🇸|US|us|美国|美|🇰🇷|KR|kr|韩国|韓國|Korea|Seoul"]}]
     },
     {
       "tag": "⚡️Auto", "type": "urltest", "outbounds": ["{all}"],
-      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true,
+      "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": false,
       "filter": [{"action": "exclude", "keywords": ["网站|地址|剩余|过期|时间|有效"]}]
     },
-    {"tag": "🕸️final", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto", "direct"], "default": "✈️proxy"},
+    {"tag": "🕸️final", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["⚡️Auto", "✈️proxy", "direct"], "default": "⚡️Auto"},
     {"tag": "direct", "type": "direct"},
     {"tag": "vpn", "type": "selector", "outbounds": ["⚡️Auto", "direct", "{all}"], "default": "⚡️Auto"}
   ],
