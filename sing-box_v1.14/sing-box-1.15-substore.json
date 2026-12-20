@@ -1,6 +1,6 @@
 {
   "$schema": "https://sing-box.sagernet.org/schema.json",
-  "log": {"disabled": false, "level": "warn", "timestamp": true},
+  "log": {"disabled": false, "level": "info", "timestamp": true},
   "dns": {
     "servers": [
       {
@@ -18,87 +18,36 @@
       {"tag": "fakeip", "type": "fakeip", "inet4_range": "198.18.0.0/15", "inet6_range": "fc00::/18"}
     ],
     "rules": [
-      {"clash_mode": "Global", "query_type": ["A", "AAAA"], "action": "route", "server": "fakeip", "disable_cache": true, "rewrite_ttl": 20},
+      {"clash_mode": "Global", "query_type": ["A", "AAAA"], "action": "route", "server": "fakeip", "rewrite_ttl": 1},
       {"clash_mode": "Global", "action": "route", "server": "google"},
-      {"clash_mode": "Direct", "action": "evaluate", "server": "ali", "tag": "direct-ali", "timeout": "2s"},
-      {"clash_mode": "Direct", "action": "evaluate", "server": "pub", "tag": "direct-pub", "timeout": "2s"},
+      {"clash_mode": "Direct", "action": "evaluate", "server": "ali", "tag": "direct-ali"},
+      {"clash_mode": "Direct", "action": "evaluate", "server": "pub", "tag": "direct-pub"},
       {"match_response": "direct-ali", "response_rcode": "NOERROR", "action": "respond", "race": true},
       {"match_response": "direct-pub", "response_rcode": "NOERROR", "action": "respond", "race": true},
       {"match_response": "direct-ali", "action": "respond"},
       {"match_response": "direct-pub", "action": "respond"},
       {"clash_mode": "Direct", "action": "predefined", "rcode": "SERVFAIL"},
       {"rule_set": "adblock", "action": "predefined", "rcode": "NXDOMAIN"},
-      {
-        "domain_suffix": [".in-addr.arpa", ".ip6.arpa"],
-        "query_type": ["PTR"],
-        "action": "predefined",
-        "rcode": "NXDOMAIN"
-      },
-      {
-        "inbound": "tun-in",
-        "process_name": ["Motrix", "aria2c"],
-        "action": "route",
-        "server": "ali",
-        "timeout": "2s"
-      },
-      {
-        "domain": [
-          "captive.apple.com",
-          "time.windows.com",
-          "time.apple.com",
-          "pool.ntp.org",
-          "localhost.ptlogin2.qq.com",
-          "localhost.sec.qq.com",
-          "localhost.work.weixin.qq.com"
-        ],
-        "domain_suffix": [
-          ".lan",
-          ".local",
-          ".home.arpa",
-          ".localhost",
-          ".internal",
-          ".msftconnecttest.com",
-          ".msftncsi.com"
-        ],
-        "action": "route",
-        "server": "ali",
-        "timeout": "2s"
-      },
       {"query_type": ["SVCB", "HTTPS"], "action": "predefined", "rcode": "NOERROR"},
-      {"rule_set": "google", "query_type": ["A", "AAAA"], "action": "route", "server": "fakeip", "disable_cache": true, "rewrite_ttl": 20},
+      {"rule_set": "google", "query_type": ["A", "AAAA"], "action": "route", "server": "fakeip", "rewrite_ttl": 1},
       {"rule_set": "google", "action": "route", "server": "google"},
-      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "evaluate", "server": "ali", "tag": "ali-res", "timeout": "2s"},
-      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "evaluate", "server": "pub", "tag": "pub-res", "timeout": "2s"},
+      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "evaluate", "server": "ali", "tag": "ali-res"},
+      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "evaluate", "server": "pub", "tag": "pub-res"},
       {"match_response": "ali-res", "response_rcode": "NOERROR", "action": "respond", "race": true},
       {"match_response": "pub-res", "response_rcode": "NOERROR", "action": "respond", "race": true},
       {"match_response": "ali-res", "action": "respond"},
       {"match_response": "pub-res", "action": "respond"},
       {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "predefined", "rcode": "SERVFAIL"},
-      {"query_type": ["A", "AAAA"], "action": "route", "server": "fakeip", "disable_cache": true, "rewrite_ttl": 20}
+      {"query_type": ["A", "AAAA"], "action": "route", "server": "fakeip", "rewrite_ttl": 1}
     ],
     "final": "google",
     "cache_capacity": 16384,
-    "optimistic": {"enabled": true, "timeout": "24h0m0s"},
+    "optimistic": {"enabled": true, "timeout": "5m0s"},
     "strategy": "prefer_ipv4"
   },
   "http_clients": [
-    {
-      "tag": "default",
-      "version": 2,
-      "idle_timeout": "90s",
-      "keep_alive_period": "30s",
-      "stream_receive_window": "16 MB",
-      "connection_receive_window": "32 MB"
-    },
-    {
-      "tag": "rules-download",
-      "version": 2,
-      "detour": "⚡️Auto",
-      "idle_timeout": "90s",
-      "keep_alive_period": "30s",
-      "stream_receive_window": "16 MB",
-      "connection_receive_window": "32 MB"
-    }
+    {"tag": "default", "version": 2, "stream_receive_window": 0, "connection_receive_window": 0},
+    {"tag": "rules-download", "version": 2, "detour": "⚡️Auto"}
   ],
   "inbounds": [
     {"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"], "auto_route": true, "strict_route": false, "mtu": 1400},
@@ -106,28 +55,34 @@
   ],
   "route": {
     "rules": [
-      {"port": 53, "action": "hijack-dns"},
+      {
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {"port": 53},
+          {"protocol": "dns"}
+        ],
+        "action": "hijack-dns"
+      },
+      {"ip_is_private": true, "action": "route", "outbound": "direct"},
+      {"clash_mode": "Direct", "action": "route", "outbound": "direct"},
+      {"inbound": "tun-in", "process_name": ["Motrix", "aria2c"], "action": "route", "outbound": "direct"},
+      {"action": "sniff", "timeout": "100ms"},
+      {"clash_mode": "Global", "action": "route", "outbound": "✈️proxy"},
+      {"protocol": "ntp", "action": "route", "outbound": "direct"},
+      {"rule_set": "adblock", "action": "reject", "no_drop": true},
       {
         "type": "logical",
         "mode": "and",
         "rules": [
-          {"ip_is_private": true},
-          {"ip_cidr": ["198.18.0.0/15", "fc00::/18"], "invert": true}
+          {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"]},
+          {"rule_set": "google", "invert": true}
         ],
         "action": "route",
         "outbound": "direct"
       },
-      {"clash_mode": "Direct", "action": "route", "outbound": "direct"},
-      {"port": 123, "network": "udp", "action": "route", "outbound": "direct"},
-      {"inbound": "tun-in", "process_name": ["Motrix", "aria2c"], "action": "route", "outbound": "direct"},
-      {"action": "sniff", "timeout": "100ms"},
-      {"protocol": "dns", "action": "hijack-dns"},
-      {"protocol": "ntp", "action": "route", "outbound": "direct"},
-      {"clash_mode": "Global", "action": "route", "outbound": "✈️proxy"},
-      {"rule_set": "adblock", "action": "reject"},
       {"rule_set": "youtube", "action": "route", "outbound": "🎬Media"},
       {"rule_set": "google", "action": "route", "outbound": "🤖AI"},
-      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "route", "outbound": "direct"},
       {"rule_set": "spotify", "action": "route", "outbound": "🎶Spotify"},
       {"rule_set": "ai", "action": "route", "outbound": "🤖AI"},
       {"rule_set": "tiktok", "action": "route", "outbound": "🎵TikTok"},
@@ -139,6 +94,7 @@
       {"rule_set": "cn_ip", "action": "route", "outbound": "direct"}
     ],
     "auto_detect_interface": true,
+    "find_process": true,
     "default_domain_resolver": {"server": "ali", "strategy": "prefer_ipv4"},
     "default_http_client": "default",
     "final": "🕸️final",
@@ -167,14 +123,14 @@
     {"tag": "📺Emby", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["direct", "✈️proxy", "⚡️Auto"], "default": "✈️proxy"},
     {"tag": "🎶Spotify", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["direct", "✈️proxy", "⚡️Auto"], "default": "direct"},
     {"tag": "🎬Media", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto"], "default": "✈️proxy"},
-    {"tag": "🇭🇰Hong Kong", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "idle_timeout": "30m", "interrupt_exist_connections": false},
-    {"tag": "🇹🇼Taiwan", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "idle_timeout": "30m", "interrupt_exist_connections": false},
-    {"tag": "🇯🇵Japan", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "idle_timeout": "30m", "interrupt_exist_connections": false},
-    {"tag": "🇰🇷Korea", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "idle_timeout": "30m", "interrupt_exist_connections": false},
-    {"tag": "🇸🇬Singapore", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "idle_timeout": "30m", "interrupt_exist_connections": false},
-    {"tag": "🇺🇸United States", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "idle_timeout": "30m", "interrupt_exist_connections": false},
-    {"tag": "🌍Other", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "idle_timeout": "30m", "interrupt_exist_connections": false},
-    {"tag": "⚡️Auto", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "idle_timeout": "30m", "interrupt_exist_connections": false},
+    {"tag": "🇭🇰Hong Kong", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
+    {"tag": "🇹🇼Taiwan", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
+    {"tag": "🇯🇵Japan", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
+    {"tag": "🇰🇷Korea", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
+    {"tag": "🇸🇬Singapore", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
+    {"tag": "🇺🇸United States", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
+    {"tag": "🌍Other", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
+    {"tag": "⚡️Auto", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
     {"tag": "🕸️final", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto", "direct"], "default": "✈️proxy"},
     {"tag": "GLOBAL", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto", "direct"], "default": "⚡️Auto"},
     {"tag": "direct", "type": "direct"}
@@ -193,12 +149,6 @@
     }
   ],
   "experimental": {
-    "cache_file": {
-      "enabled": true,
-      "store_fakeip": true,
-      "store_dns": true,
-      "buffer_size": "4MB",
-      "flush_interval": "5m"
-    }
+    "cache_file": {"enabled": true, "store_fakeip": true, "store_dns": true}
   }
 }
