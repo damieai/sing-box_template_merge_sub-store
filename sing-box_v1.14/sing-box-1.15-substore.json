@@ -1,57 +1,245 @@
 {
   "$schema": "https://sing-box.sagernet.org/schema.json",
-  "log": {"disabled": false, "level": "info", "timestamp": true},
+  "log": {
+    "disabled": false,
+    "level": "info",
+    "timestamp": true
+  },
   "dns": {
     "servers": [
       {
         "type": "hosts",
         "tag": "hosts",
         "predefined": {
-          "dns.alidns.com": ["223.5.5.5", "223.6.6.6", "2400:3200::1", "2400:3200:baba::1"],
-          "doh.pub": ["1.12.12.12", "120.53.53.53", "2402:4e00::", "2402:4e00:1::"],
-          "dns.google": ["8.8.8.8", "8.8.4.4", "2001:4860:4860::8888", "2001:4860:4860::8844"]
+          "dns.alidns.com": [
+            "223.5.5.5",
+            "223.6.6.6",
+            "2400:3200::1",
+            "2400:3200:baba::1"
+          ],
+          "doh.pub": [
+            "1.12.12.12",
+            "120.53.53.53",
+            "2402:4e00::",
+            "2402:4e00:1::"
+          ],
+          "dns.google": [
+            "8.8.8.8",
+            "8.8.4.4",
+            "2001:4860:4860::8888",
+            "2001:4860:4860::8844"
+          ]
         }
       },
-      {"tag": "google", "type": "https", "server": "dns.google", "domain_resolver": "hosts", "detour": "✈️proxy"},
-      {"tag": "ali", "type": "https", "server": "dns.alidns.com", "domain_resolver": {"server": "hosts", "strategy": "prefer_ipv4"}},
-      {"tag": "pub", "type": "https", "server": "doh.pub", "domain_resolver": {"server": "hosts", "strategy": "prefer_ipv4"}},
-      {"tag": "fakeip", "type": "fakeip", "inet4_range": "198.18.0.0/15", "inet6_range": "fc00::/18"}
+      {
+        "tag": "google",
+        "type": "https",
+        "server": "dns.google",
+        "domain_resolver": "hosts",
+        "detour": "✈️proxy"
+      },
+      {
+        "tag": "ali",
+        "type": "https",
+        "server": "dns.alidns.com",
+        "domain_resolver": {
+          "server": "hosts",
+          "strategy": "prefer_ipv4"
+        }
+      },
+      {
+        "tag": "pub",
+        "type": "https",
+        "server": "doh.pub",
+        "domain_resolver": {
+          "server": "hosts",
+          "strategy": "prefer_ipv4"
+        }
+      },
+      {
+        "tag": "fakeip",
+        "type": "fakeip",
+        "inet4_range": "198.18.0.0/15",
+        "inet6_range": "fc00::/18"
+      }
     ],
     "rules": [
-      {"clash_mode": "Global", "query_type": ["A", "AAAA"], "action": "route", "server": "fakeip", "rewrite_ttl": 1},
-      {"clash_mode": "Global", "action": "route", "server": "google"},
-      {"clash_mode": "Direct", "action": "evaluate", "server": "ali", "tag": "direct-ali"},
-      {"clash_mode": "Direct", "action": "evaluate", "server": "pub", "tag": "direct-pub"},
-      {"match_response": "direct-ali", "response_rcode": "NOERROR", "action": "respond", "race": true},
-      {"match_response": "direct-pub", "response_rcode": "NOERROR", "action": "respond", "race": true},
-      {"match_response": "direct-ali", "action": "respond"},
-      {"match_response": "direct-pub", "action": "respond"},
-      {"clash_mode": "Direct", "action": "predefined", "rcode": "SERVFAIL"},
-      {"rule_set": "adblock", "action": "predefined", "rcode": "NXDOMAIN"},
-      {"query_type": ["SVCB", "HTTPS"], "action": "predefined", "rcode": "NOERROR"},
-      {"rule_set": "google", "query_type": ["A", "AAAA"], "action": "route", "server": "fakeip", "rewrite_ttl": 1},
-      {"rule_set": "google", "action": "route", "server": "google"},
-      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "evaluate", "server": "ali", "tag": "ali-res"},
-      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "evaluate", "server": "pub", "tag": "pub-res"},
-      {"match_response": "ali-res", "response_rcode": "NOERROR", "action": "respond", "race": true},
-      {"match_response": "pub-res", "response_rcode": "NOERROR", "action": "respond", "race": true},
-      {"match_response": "ali-res", "action": "respond"},
-      {"match_response": "pub-res", "action": "respond"},
-      {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"], "action": "predefined", "rcode": "SERVFAIL"},
-      {"query_type": ["A", "AAAA"], "action": "route", "server": "fakeip", "rewrite_ttl": 1}
+      {
+        "clash_mode": "Global",
+        "query_type": [
+          "A",
+          "AAAA"
+        ],
+        "action": "route",
+        "server": "fakeip",
+        "rewrite_ttl": 1
+      },
+      {
+        "clash_mode": "Global",
+        "action": "route",
+        "server": "google"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "clash_mode": "Direct",
+            "invert": true
+          },
+          {
+            "rule_set": "adblock"
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NXDOMAIN"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "clash_mode": "Direct",
+            "invert": true
+          },
+          {
+            "query_type": [
+              "SVCB",
+              "HTTPS"
+            ]
+          }
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "clash_mode": "Direct"
+          },
+          {
+            "rule_set": [
+              "apple@cn",
+              "microsoft@cn",
+              "category-games@cn",
+              "cn"
+            ]
+          }
+        ],
+        "action": "evaluate",
+        "server": "ali",
+        "tag": "ali-res"
+      },
+      {
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "clash_mode": "Direct"
+          },
+          {
+            "rule_set": [
+              "apple@cn",
+              "microsoft@cn",
+              "category-games@cn",
+              "cn"
+            ]
+          }
+        ],
+        "action": "evaluate",
+        "server": "pub",
+        "tag": "pub-res"
+      },
+      {
+        "match_response": "ali-res",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "pub-res",
+        "response_rcode": "NOERROR",
+        "action": "respond",
+        "race": true
+      },
+      {
+        "match_response": "ali-res",
+        "action": "respond"
+      },
+      {
+        "match_response": "pub-res",
+        "action": "respond"
+      },
+      {
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "clash_mode": "Direct"
+          },
+          {
+            "rule_set": [
+              "apple@cn",
+              "microsoft@cn",
+              "category-games@cn",
+              "cn"
+            ]
+          }
+        ],
+        "action": "predefined",
+        "rcode": "SERVFAIL"
+      },
+      {
+        "query_type": [
+          "A",
+          "AAAA"
+        ],
+        "action": "route",
+        "server": "fakeip",
+        "rewrite_ttl": 1
+      }
     ],
     "final": "google",
     "cache_capacity": 16384,
-    "optimistic": {"enabled": true, "timeout": "5m0s"},
+    "optimistic": {
+      "enabled": true,
+      "timeout": "5m0s"
+    },
     "strategy": "prefer_ipv4"
   },
   "http_clients": [
-    {"tag": "default", "version": 2, "stream_receive_window": 0, "connection_receive_window": 0},
-    {"tag": "rules-download", "version": 2, "detour": "⚡️Auto"}
+    {
+      "tag": "default",
+      "version": 2,
+      "stream_receive_window": 0,
+      "connection_receive_window": 0
+    },
+    {
+      "tag": "rules-download",
+      "version": 2,
+      "detour": "⚡️Auto"
+    }
   ],
   "inbounds": [
-    {"type": "tun", "tag": "tun-in", "address": ["172.19.0.1/30", "fdfe:dcba:9876::1/126"], "auto_route": true, "strict_route": false, "mtu": 1400},
-    {"type": "mixed", "tag": "mixed-in", "listen": "::", "listen_port": 7890}
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "address": [
+        "172.19.0.1/30",
+        "fdfe:dcba:9876::1/126"
+      ],
+      "auto_route": true,
+      "strict_route": false,
+      "mtu": 1500
+    },
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "::",
+      "listen_port": 7890
+    }
   ],
   "route": {
     "rules": [
@@ -59,81 +247,2094 @@
         "type": "logical",
         "mode": "or",
         "rules": [
-          {"port": 53},
-          {"protocol": "dns"}
+          {
+            "port": 53
+          },
+          {
+            "protocol": "dns"
+          }
         ],
         "action": "hijack-dns"
       },
-      {"ip_is_private": true, "action": "route", "outbound": "direct"},
-      {"clash_mode": "Direct", "action": "route", "outbound": "direct"},
-      {"inbound": "tun-in", "process_name": ["Motrix", "aria2c"], "action": "route", "outbound": "direct"},
-      {"action": "sniff", "timeout": "100ms"},
-      {"clash_mode": "Global", "action": "route", "outbound": "✈️proxy"},
-      {"protocol": "ntp", "action": "route", "outbound": "direct"},
-      {"rule_set": "adblock", "action": "reject", "no_drop": true},
       {
-        "type": "logical",
-        "mode": "and",
-        "rules": [
-          {"rule_set": ["apple@cn", "microsoft@cn", "category-games@cn", "cn"]},
-          {"rule_set": "google", "invert": true}
+        "ip_is_private": true,
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "clash_mode": "Direct",
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "clash_mode": "Global",
+        "action": "route",
+        "outbound": "✈️proxy"
+      },
+      {
+        "inbound": "tun-in",
+        "process_name": [
+          "Motrix",
+          "aria2c"
         ],
         "action": "route",
         "outbound": "direct"
       },
-      {"rule_set": "youtube", "action": "route", "outbound": "🎬Media"},
-      {"rule_set": "google", "action": "route", "outbound": "🤖AI"},
-      {"rule_set": "spotify", "action": "route", "outbound": "🎶Spotify"},
-      {"rule_set": "ai", "action": "route", "outbound": "🤖AI"},
-      {"rule_set": "tiktok", "action": "route", "outbound": "🎵TikTok"},
-      {"rule_set": "instagram", "action": "route", "outbound": "📷Instagram"},
-      {"rule_set": "paypal", "action": "route", "outbound": "💳PayPal"},
-      {"rule_set": "emby", "action": "route", "outbound": "📺Emby"},
-      {"rule_set": ["netflix", "disney", "hbo", "hulu"], "action": "route", "outbound": "🎬Media"},
-      {"rule_set": ["telegram", "telegram_ip"], "action": "route", "outbound": "✈️Telegram"},
-      {"rule_set": "cn_ip", "action": "route", "outbound": "direct"}
+      {
+        "rule_set": "cn_ip",
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "action": "sniff",
+        "timeout": "100ms"
+      },
+      {
+        "protocol": "ntp",
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "rule_set": "adblock",
+        "action": "reject",
+        "no_drop": true
+      },
+      {
+        "rule_set": "youtube",
+        "action": "route",
+        "outbound": "🎬Media"
+      },
+      {
+        "rule_set": "google",
+        "action": "route",
+        "outbound": "🤖AI"
+      },
+      {
+        "rule_set": [
+          "apple@cn",
+          "microsoft@cn",
+          "category-games@cn",
+          "cn"
+        ],
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "rule_set": "spotify",
+        "action": "route",
+        "outbound": "🎶Spotify"
+      },
+      {
+        "rule_set": "ai",
+        "action": "route",
+        "outbound": "🤖AI"
+      },
+      {
+        "rule_set": "tiktok",
+        "action": "route",
+        "outbound": "🎵TikTok"
+      },
+      {
+        "rule_set": "instagram",
+        "action": "route",
+        "outbound": "📷Instagram"
+      },
+      {
+        "rule_set": "paypal",
+        "action": "route",
+        "outbound": "💳PayPal"
+      },
+      {
+        "rule_set": "emby",
+        "action": "route",
+        "outbound": "📺Emby"
+      },
+      {
+        "rule_set": [
+          "netflix",
+          "disney",
+          "hbo",
+          "hulu"
+        ],
+        "action": "route",
+        "outbound": "🎬Media"
+      },
+      {
+        "rule_set": [
+          "telegram",
+          "telegram_ip"
+        ],
+        "action": "route",
+        "outbound": "✈️Telegram"
+      }
     ],
     "auto_detect_interface": true,
     "find_process": true,
-    "default_domain_resolver": {"server": "ali", "strategy": "prefer_ipv4"},
+    "default_domain_resolver": {
+      "server": "ali",
+      "strategy": "prefer_ipv4"
+    },
     "default_http_client": "default",
     "final": "🕸️final",
     "rule_set": [
       {
         "type": "remote",
-        "tag": ["apple@cn", "microsoft@cn", "category-games@cn", "cn", "telegram", "youtube", "google", "netflix", "spotify", "tiktok", "instagram", "paypal", "disney", "hbo", "hulu"],
+        "tag": [
+          "apple@cn",
+          "microsoft@cn",
+          "category-games@cn",
+          "cn",
+          "telegram",
+          "youtube",
+          "google",
+          "netflix",
+          "spotify",
+          "tiktok",
+          "instagram",
+          "paypal",
+          "disney",
+          "hbo",
+          "hulu"
+        ],
         "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/{tag}.srs",
         "update_interval": "48h0m0s",
         "http_client": "rules-download"
       },
-      {"type": "remote", "tag": "ai", "format": "source", "url": "https://raw.githubusercontent.com/Repcz/Tool/X/sing-box/Rules/AI.json", "update_interval": "24h0m0s", "http_client": "rules-download"},
-      {"type": "remote", "tag": "emby", "format": "binary", "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/category-emby.srs", "update_interval": "48h0m0s", "http_client": "rules-download"},
-      {"type": "remote", "tag": "adblock", "format": "source", "url": "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Singbox.json", "update_interval": "48h0m0s", "http_client": "rules-download"},
-      {"type": "remote", "tag": "telegram_ip", "format": "binary", "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geoip/telegram.srs", "update_interval": "48h0m0s", "http_client": "rules-download"},
-      {"type": "remote", "tag": "cn_ip", "format": "binary", "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geoip/cn.srs", "update_interval": "48h0m0s", "http_client": "rules-download"}
+      {
+        "type": "remote",
+        "tag": "ai",
+        "format": "source",
+        "url": "https://raw.githubusercontent.com/Repcz/Tool/X/sing-box/Rules/AI.json",
+        "update_interval": "24h0m0s",
+        "http_client": "rules-download"
+      },
+      {
+        "type": "remote",
+        "tag": "emby",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geosite/category-emby.srs",
+        "update_interval": "48h0m0s",
+        "http_client": "rules-download"
+      },
+      {
+        "type": "remote",
+        "tag": "adblock",
+        "format": "source",
+        "url": "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Singbox.json",
+        "update_interval": "48h0m0s",
+        "http_client": "rules-download"
+      },
+      {
+        "type": "remote",
+        "tag": "telegram_ip",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geoip/telegram.srs",
+        "update_interval": "48h0m0s",
+        "http_client": "rules-download"
+      },
+      {
+        "type": "remote",
+        "tag": "cn_ip",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/sing/geo/geoip/cn.srs",
+        "update_interval": "48h0m0s",
+        "http_client": "rules-download"
+      }
     ]
   },
   "outbounds": [
-    {"tag": "✈️proxy", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["⚡️Auto", "🇭🇰Hong Kong", "🇹🇼Taiwan", "🇯🇵Japan", "🇰🇷Korea", "🇸🇬Singapore", "🇺🇸United States", "🌍Other", "direct"], "default": "⚡️Auto"},
-    {"tag": "🤖AI", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["⚡️Auto", "🇭🇰Hong Kong", "🇹🇼Taiwan", "🇯🇵Japan", "🇰🇷Korea", "🇸🇬Singapore", "🇺🇸United States"], "default": "⚡️Auto"},
-    {"tag": "🎵TikTok", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto"], "default": "✈️proxy"},
-    {"tag": "✈️Telegram", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto"], "default": "✈️proxy"},
-    {"tag": "📷Instagram", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto"], "default": "✈️proxy"},
-    {"tag": "💳PayPal", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto"], "default": "✈️proxy"},
-    {"tag": "📺Emby", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["direct", "✈️proxy", "⚡️Auto"], "default": "✈️proxy"},
-    {"tag": "🎶Spotify", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["direct", "✈️proxy", "⚡️Auto"], "default": "direct"},
-    {"tag": "🎬Media", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto"], "default": "✈️proxy"},
-    {"tag": "🇭🇰Hong Kong", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
-    {"tag": "🇹🇼Taiwan", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
-    {"tag": "🇯🇵Japan", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
-    {"tag": "🇰🇷Korea", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
-    {"tag": "🇸🇬Singapore", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
-    {"tag": "🇺🇸United States", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
-    {"tag": "🌍Other", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
-    {"tag": "⚡️Auto", "type": "urltest", "outbounds": [], "url": "https://www.gstatic.com/generate_204", "interval": "3m", "tolerance": 25, "interrupt_exist_connections": true},
-    {"tag": "🕸️final", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto", "direct"], "default": "✈️proxy"},
-    {"tag": "GLOBAL", "type": "selector", "interrupt_exist_connections": true, "outbounds": ["✈️proxy", "⚡️Auto", "direct"], "default": "⚡️Auto"},
-    {"tag": "direct", "type": "direct"}
+    {
+      "tag": "✈️proxy",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "⚡️Auto",
+        "🇭🇰Hong Kong",
+        "🇹🇼Taiwan",
+        "🇯🇵Japan",
+        "🇰🇷Korea",
+        "🇸🇬Singapore",
+        "🇺🇸United States",
+        "🌍Other",
+        "direct",
+        "【精品】v4🇯🇵东京02",
+        "【精品】v4🇯🇵东京03",
+        "【精品】v4🇰🇷首尔03 · 移动",
+        "【精品】v4🇸🇬新加坡02",
+        "【精品】🇹🇼台湾家宽01 · 稳定",
+        "【精品】🇹🇼台湾家宽01 · 加速",
+        "【精品】🇯🇵日本家宽中转01 ×5",
+        "【精品】🇺🇸美国家宽中转01 ×5",
+        "【精品】🇻🇳越南家宽中转01 ×5",
+        "【精品】🇰🇷韩国家宽中转01 ×5",
+        "【精品】v6🇯🇵东京02",
+        "【精品】v6🇯🇵东京03",
+        "【精品】v6🇰🇷首尔03 · 移动",
+        "【精品】v6🇸🇬新加坡02",
+        "【高速】🇯🇵东京07 · 稳定",
+        "【高速】🇯🇵东京07 · 加速",
+        "【高速】🇸🇬新加坡10 · 稳定",
+        "【高速】🇸🇬新加坡10 · 加速",
+        "【百G下载专线】单日超百G专用02 · 稳定",
+        "【百G下载专线】单日超百G专用02 · 加速",
+        "【高速】v6🇯🇵东京07 · 稳定",
+        "【高速】v6🇯🇵东京07 · 加速",
+        "【高速】v6🇸🇬新加坡10 · 稳定",
+        "【高速】v6🇸🇬新加坡10 · 加速",
+        "🇯🇵日本高速01|CTCU|0.5x",
+        "🇯🇵日本高速02|CTCU|0.5x",
+        "🇯🇵日本高速03|CTCU|0.5x",
+        "🇭🇰香港高速01|BGP|CMCU",
+        "🇭🇰香港高速02|BGP|CMCU",
+        "🇭🇰香港高速03|BGP|CMCU",
+        "🇭🇰香港高速04|BGP|CMCU",
+        "🇭🇰香港高速05|BGP|CMCU",
+        "🇸🇬新加坡高速01|BGP|CTCUCM",
+        "🇸🇬新加坡高速02|BGP|CTCUCM",
+        "🇸🇬新加坡高速03|BGP|CTCUCM",
+        "🇸🇬新加坡高速04|BGP|CTCUCM",
+        "🇸🇬新加坡高速05|BGP|CTCUCM",
+        "🇸🇬新加坡高速06|BGP|CTCU",
+        "🇸🇬新加坡高速07|BGP|CTCU",
+        "🇸🇬新加坡高速08|BGP|CTCU",
+        "🇯🇵日本高速01|BGP|CUCM",
+        "🇯🇵日本高速02|BGP|CUCM",
+        "🇯🇵日本高速03|BGP|CUCM",
+        "🇯🇵日本高速04|BGP|CUCM",
+        "🇯🇵日本高速05|BGP|CUCM",
+        "🇺🇸美国高速01|CTCU|0.1x",
+        "🇺🇸美国高速02|CTCU|0.1x",
+        "🇺🇸美国高速03|CTCU|0.1x",
+        "🇺🇸美国高速04|CTCU|0.1x",
+        "🇺🇸美国高速05|CTCU|0.1x",
+        "🇬🇧英国伦敦01|CTCU|0.1x",
+        "🇬🇧英国伦敦02|CTCU|0.1x",
+        "🇨🇳台湾高速01|BGP|流媒体",
+        "🇺🇸美国洛杉矶01|流媒体|0.01x",
+        "🇺🇸美国洛杉矶02|流媒体|0.01x",
+        "🇸🇬新加坡专线01|BGP|流媒体",
+        "🇸🇬新加坡专线02|BGP|流媒体",
+        "🇯🇵日本专线01|BGP|流媒体",
+        "🇯🇵日本专线02|BGP|流媒体",
+        "🇯🇵日本专线03|BGP|流媒体",
+        "🇯🇵日本专线04|BGP|流媒体",
+        "🇬🇧英国伦敦01|流媒体|0.1x",
+        "🇬🇧英国伦敦02|流媒体|0.1x",
+        "🇺🇸美国01|流媒体|0.1x",
+        "🇺🇸美国02|流媒体|0.1x",
+        "🇺🇸美国03|流媒体|0.1x",
+        "🇺🇸美国04|流媒体|0.1x",
+        "🇺🇸美国05|流媒体|0.1x",
+        "🇨🇳台湾高速02|BGP|流媒体"
+      ],
+      "default": "⚡️Auto"
+    },
+    {
+      "tag": "🤖AI",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "⚡️Auto",
+        "🇭🇰Hong Kong",
+        "🇹🇼Taiwan",
+        "🇯🇵Japan",
+        "🇰🇷Korea",
+        "🇸🇬Singapore",
+        "🇺🇸United States",
+        "🇭🇰香港高速01|BGP|CMCU",
+        "🇭🇰香港高速02|BGP|CMCU",
+        "🇭🇰香港高速03|BGP|CMCU",
+        "🇭🇰香港高速04|BGP|CMCU",
+        "🇭🇰香港高速05|BGP|CMCU",
+        "【精品】🇹🇼台湾家宽01 · 稳定",
+        "【精品】🇹🇼台湾家宽01 · 加速",
+        "🇨🇳台湾高速01|BGP|流媒体",
+        "🇨🇳台湾高速02|BGP|流媒体",
+        "【精品】v4🇯🇵东京02",
+        "【精品】v4🇯🇵东京03",
+        "【精品】🇯🇵日本家宽中转01 ×5",
+        "【精品】v6🇯🇵东京02",
+        "【精品】v6🇯🇵东京03",
+        "【高速】🇯🇵东京07 · 稳定",
+        "【高速】🇯🇵东京07 · 加速",
+        "【高速】v6🇯🇵东京07 · 稳定",
+        "【高速】v6🇯🇵东京07 · 加速",
+        "🇯🇵日本高速01|CTCU|0.5x",
+        "🇯🇵日本高速02|CTCU|0.5x",
+        "🇯🇵日本高速03|CTCU|0.5x",
+        "🇯🇵日本高速01|BGP|CUCM",
+        "🇯🇵日本高速02|BGP|CUCM",
+        "🇯🇵日本高速03|BGP|CUCM",
+        "🇯🇵日本高速04|BGP|CUCM",
+        "🇯🇵日本高速05|BGP|CUCM",
+        "🇯🇵日本专线01|BGP|流媒体",
+        "🇯🇵日本专线02|BGP|流媒体",
+        "🇯🇵日本专线03|BGP|流媒体",
+        "🇯🇵日本专线04|BGP|流媒体",
+        "【精品】v4🇰🇷首尔03 · 移动",
+        "【精品】🇰🇷韩国家宽中转01 ×5",
+        "【精品】v6🇰🇷首尔03 · 移动",
+        "【精品】v4🇸🇬新加坡02",
+        "【精品】v6🇸🇬新加坡02",
+        "【高速】🇸🇬新加坡10 · 稳定",
+        "【高速】🇸🇬新加坡10 · 加速",
+        "【高速】v6🇸🇬新加坡10 · 稳定",
+        "【高速】v6🇸🇬新加坡10 · 加速",
+        "🇸🇬新加坡高速01|BGP|CTCUCM",
+        "🇸🇬新加坡高速02|BGP|CTCUCM",
+        "🇸🇬新加坡高速03|BGP|CTCUCM",
+        "🇸🇬新加坡高速04|BGP|CTCUCM",
+        "🇸🇬新加坡高速05|BGP|CTCUCM",
+        "🇸🇬新加坡高速06|BGP|CTCU",
+        "🇸🇬新加坡高速07|BGP|CTCU",
+        "🇸🇬新加坡高速08|BGP|CTCU",
+        "🇸🇬新加坡专线01|BGP|流媒体",
+        "🇸🇬新加坡专线02|BGP|流媒体",
+        "【精品】🇺🇸美国家宽中转01 ×5",
+        "🇺🇸美国高速01|CTCU|0.1x",
+        "🇺🇸美国高速02|CTCU|0.1x",
+        "🇺🇸美国高速03|CTCU|0.1x",
+        "🇺🇸美国高速04|CTCU|0.1x",
+        "🇺🇸美国高速05|CTCU|0.1x",
+        "🇺🇸美国洛杉矶01|流媒体|0.01x",
+        "🇺🇸美国洛杉矶02|流媒体|0.01x",
+        "🇺🇸美国01|流媒体|0.1x",
+        "🇺🇸美国02|流媒体|0.1x",
+        "🇺🇸美国03|流媒体|0.1x",
+        "🇺🇸美国04|流媒体|0.1x",
+        "🇺🇸美国05|流媒体|0.1x"
+      ],
+      "default": "⚡️Auto"
+    },
+    {
+      "tag": "🎵TikTok",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "✈️proxy",
+        "⚡️Auto"
+      ],
+      "default": "✈️proxy"
+    },
+    {
+      "tag": "✈️Telegram",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "✈️proxy",
+        "⚡️Auto"
+      ],
+      "default": "✈️proxy"
+    },
+    {
+      "tag": "📷Instagram",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "✈️proxy",
+        "⚡️Auto"
+      ],
+      "default": "✈️proxy"
+    },
+    {
+      "tag": "💳PayPal",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "✈️proxy",
+        "⚡️Auto"
+      ],
+      "default": "✈️proxy"
+    },
+    {
+      "tag": "📺Emby",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "direct",
+        "✈️proxy",
+        "⚡️Auto"
+      ],
+      "default": "✈️proxy"
+    },
+    {
+      "tag": "🎶Spotify",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "direct",
+        "✈️proxy",
+        "⚡️Auto"
+      ],
+      "default": "direct"
+    },
+    {
+      "tag": "🎬Media",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "✈️proxy",
+        "⚡️Auto"
+      ],
+      "default": "✈️proxy"
+    },
+    {
+      "tag": "🇭🇰Hong Kong",
+      "type": "urltest",
+      "outbounds": [
+        "🇭🇰香港高速01|BGP|CMCU",
+        "🇭🇰香港高速02|BGP|CMCU",
+        "🇭🇰香港高速03|BGP|CMCU",
+        "🇭🇰香港高速04|BGP|CMCU",
+        "🇭🇰香港高速05|BGP|CMCU"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "3m",
+      "tolerance": 25,
+      "interrupt_exist_connections": true
+    },
+    {
+      "tag": "🇹🇼Taiwan",
+      "type": "urltest",
+      "outbounds": [
+        "【精品】🇹🇼台湾家宽01 · 稳定",
+        "【精品】🇹🇼台湾家宽01 · 加速",
+        "🇨🇳台湾高速01|BGP|流媒体",
+        "🇨🇳台湾高速02|BGP|流媒体"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "3m",
+      "tolerance": 25,
+      "interrupt_exist_connections": true
+    },
+    {
+      "tag": "🇯🇵Japan",
+      "type": "urltest",
+      "outbounds": [
+        "【精品】v4🇯🇵东京02",
+        "【精品】v4🇯🇵东京03",
+        "【精品】🇯🇵日本家宽中转01 ×5",
+        "【精品】v6🇯🇵东京02",
+        "【精品】v6🇯🇵东京03",
+        "【高速】🇯🇵东京07 · 稳定",
+        "【高速】🇯🇵东京07 · 加速",
+        "【高速】v6🇯🇵东京07 · 稳定",
+        "【高速】v6🇯🇵东京07 · 加速",
+        "🇯🇵日本高速01|CTCU|0.5x",
+        "🇯🇵日本高速02|CTCU|0.5x",
+        "🇯🇵日本高速03|CTCU|0.5x",
+        "🇯🇵日本高速01|BGP|CUCM",
+        "🇯🇵日本高速02|BGP|CUCM",
+        "🇯🇵日本高速03|BGP|CUCM",
+        "🇯🇵日本高速04|BGP|CUCM",
+        "🇯🇵日本高速05|BGP|CUCM",
+        "🇯🇵日本专线01|BGP|流媒体",
+        "🇯🇵日本专线02|BGP|流媒体",
+        "🇯🇵日本专线03|BGP|流媒体",
+        "🇯🇵日本专线04|BGP|流媒体"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "3m",
+      "tolerance": 25,
+      "interrupt_exist_connections": true
+    },
+    {
+      "tag": "🇰🇷Korea",
+      "type": "urltest",
+      "outbounds": [
+        "【精品】v4🇰🇷首尔03 · 移动",
+        "【精品】🇰🇷韩国家宽中转01 ×5",
+        "【精品】v6🇰🇷首尔03 · 移动"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "3m",
+      "tolerance": 25,
+      "interrupt_exist_connections": true
+    },
+    {
+      "tag": "🇸🇬Singapore",
+      "type": "urltest",
+      "outbounds": [
+        "【精品】v4🇸🇬新加坡02",
+        "【精品】v6🇸🇬新加坡02",
+        "【高速】🇸🇬新加坡10 · 稳定",
+        "【高速】🇸🇬新加坡10 · 加速",
+        "【高速】v6🇸🇬新加坡10 · 稳定",
+        "【高速】v6🇸🇬新加坡10 · 加速",
+        "🇸🇬新加坡高速01|BGP|CTCUCM",
+        "🇸🇬新加坡高速02|BGP|CTCUCM",
+        "🇸🇬新加坡高速03|BGP|CTCUCM",
+        "🇸🇬新加坡高速04|BGP|CTCUCM",
+        "🇸🇬新加坡高速05|BGP|CTCUCM",
+        "🇸🇬新加坡高速06|BGP|CTCU",
+        "🇸🇬新加坡高速07|BGP|CTCU",
+        "🇸🇬新加坡高速08|BGP|CTCU",
+        "🇸🇬新加坡专线01|BGP|流媒体",
+        "🇸🇬新加坡专线02|BGP|流媒体"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "3m",
+      "tolerance": 25,
+      "interrupt_exist_connections": true
+    },
+    {
+      "tag": "🇺🇸United States",
+      "type": "urltest",
+      "outbounds": [
+        "【精品】🇺🇸美国家宽中转01 ×5",
+        "🇺🇸美国高速01|CTCU|0.1x",
+        "🇺🇸美国高速02|CTCU|0.1x",
+        "🇺🇸美国高速03|CTCU|0.1x",
+        "🇺🇸美国高速04|CTCU|0.1x",
+        "🇺🇸美国高速05|CTCU|0.1x",
+        "🇺🇸美国洛杉矶01|流媒体|0.01x",
+        "🇺🇸美国洛杉矶02|流媒体|0.01x",
+        "🇺🇸美国01|流媒体|0.1x",
+        "🇺🇸美国02|流媒体|0.1x",
+        "🇺🇸美国03|流媒体|0.1x",
+        "🇺🇸美国04|流媒体|0.1x",
+        "🇺🇸美国05|流媒体|0.1x"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "3m",
+      "tolerance": 25,
+      "interrupt_exist_connections": true
+    },
+    {
+      "tag": "🌍Other",
+      "type": "urltest",
+      "outbounds": [
+        "【精品】🇻🇳越南家宽中转01 ×5",
+        "【百G下载专线】单日超百G专用02 · 稳定",
+        "【百G下载专线】单日超百G专用02 · 加速",
+        "🇬🇧英国伦敦01|CTCU|0.1x",
+        "🇬🇧英国伦敦02|CTCU|0.1x",
+        "🇬🇧英国伦敦01|流媒体|0.1x",
+        "🇬🇧英国伦敦02|流媒体|0.1x"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "3m",
+      "tolerance": 25,
+      "interrupt_exist_connections": true
+    },
+    {
+      "tag": "⚡️Auto",
+      "type": "urltest",
+      "outbounds": [
+        "🇭🇰香港高速01|BGP|CMCU",
+        "🇭🇰香港高速02|BGP|CMCU",
+        "🇭🇰香港高速03|BGP|CMCU",
+        "🇭🇰香港高速04|BGP|CMCU",
+        "🇭🇰香港高速05|BGP|CMCU",
+        "【精品】🇹🇼台湾家宽01 · 稳定",
+        "【精品】🇹🇼台湾家宽01 · 加速",
+        "🇨🇳台湾高速01|BGP|流媒体",
+        "🇨🇳台湾高速02|BGP|流媒体",
+        "【精品】v4🇯🇵东京02",
+        "【精品】v4🇯🇵东京03",
+        "【精品】🇯🇵日本家宽中转01 ×5",
+        "【精品】v6🇯🇵东京02",
+        "【精品】v6🇯🇵东京03",
+        "【高速】🇯🇵东京07 · 稳定",
+        "【高速】🇯🇵东京07 · 加速",
+        "【高速】v6🇯🇵东京07 · 稳定",
+        "【高速】v6🇯🇵东京07 · 加速",
+        "🇯🇵日本高速01|CTCU|0.5x",
+        "🇯🇵日本高速02|CTCU|0.5x",
+        "🇯🇵日本高速03|CTCU|0.5x",
+        "🇯🇵日本高速01|BGP|CUCM",
+        "🇯🇵日本高速02|BGP|CUCM",
+        "🇯🇵日本高速03|BGP|CUCM",
+        "🇯🇵日本高速04|BGP|CUCM",
+        "🇯🇵日本高速05|BGP|CUCM",
+        "🇯🇵日本专线01|BGP|流媒体",
+        "🇯🇵日本专线02|BGP|流媒体",
+        "🇯🇵日本专线03|BGP|流媒体",
+        "🇯🇵日本专线04|BGP|流媒体",
+        "【精品】v4🇸🇬新加坡02",
+        "【精品】v6🇸🇬新加坡02",
+        "【高速】🇸🇬新加坡10 · 稳定",
+        "【高速】🇸🇬新加坡10 · 加速",
+        "【高速】v6🇸🇬新加坡10 · 稳定",
+        "【高速】v6🇸🇬新加坡10 · 加速",
+        "🇸🇬新加坡高速01|BGP|CTCUCM",
+        "🇸🇬新加坡高速02|BGP|CTCUCM",
+        "🇸🇬新加坡高速03|BGP|CTCUCM",
+        "🇸🇬新加坡高速04|BGP|CTCUCM",
+        "🇸🇬新加坡高速05|BGP|CTCUCM",
+        "🇸🇬新加坡高速06|BGP|CTCU",
+        "🇸🇬新加坡高速07|BGP|CTCU",
+        "🇸🇬新加坡高速08|BGP|CTCU",
+        "🇸🇬新加坡专线01|BGP|流媒体",
+        "🇸🇬新加坡专线02|BGP|流媒体",
+        "【精品】v4🇰🇷首尔03 · 移动",
+        "【精品】🇰🇷韩国家宽中转01 ×5",
+        "【精品】v6🇰🇷首尔03 · 移动",
+        "【精品】🇺🇸美国家宽中转01 ×5",
+        "🇺🇸美国高速01|CTCU|0.1x",
+        "🇺🇸美国高速02|CTCU|0.1x",
+        "🇺🇸美国高速03|CTCU|0.1x",
+        "🇺🇸美国高速04|CTCU|0.1x",
+        "🇺🇸美国高速05|CTCU|0.1x",
+        "🇺🇸美国洛杉矶01|流媒体|0.01x",
+        "🇺🇸美国洛杉矶02|流媒体|0.01x",
+        "🇺🇸美国01|流媒体|0.1x",
+        "🇺🇸美国02|流媒体|0.1x",
+        "🇺🇸美国03|流媒体|0.1x",
+        "🇺🇸美国04|流媒体|0.1x",
+        "🇺🇸美国05|流媒体|0.1x",
+        "【精品】🇻🇳越南家宽中转01 ×5",
+        "【百G下载专线】单日超百G专用02 · 稳定",
+        "【百G下载专线】单日超百G专用02 · 加速",
+        "🇬🇧英国伦敦01|CTCU|0.1x",
+        "🇬🇧英国伦敦02|CTCU|0.1x",
+        "🇬🇧英国伦敦01|流媒体|0.1x",
+        "🇬🇧英国伦敦02|流媒体|0.1x"
+      ],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "3m",
+      "tolerance": 25,
+      "interrupt_exist_connections": true
+    },
+    {
+      "tag": "🕸️final",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "✈️proxy",
+        "⚡️Auto",
+        "direct"
+      ],
+      "default": "✈️proxy"
+    },
+    {
+      "tag": "GLOBAL",
+      "type": "selector",
+      "interrupt_exist_connections": true,
+      "outbounds": [
+        "✈️proxy",
+        "⚡️Auto",
+        "direct"
+      ],
+      "default": "⚡️Auto"
+    },
+    {
+      "tag": "direct",
+      "type": "direct"
+    },
+    {
+      "tag": "【精品】v4🇯🇵东京02",
+      "type": "vless",
+      "server": "jbgcgtyugm.f3rfefwer2.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "xPJThOZ-LKW-Zh3lobhA3Bxk8Zq9WZMq6cX4M2lCRhM",
+          "short_id": "acc2ef4e"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "edge"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】v4🇯🇵东京03",
+      "type": "vless",
+      "server": "9u4m043m.d23dr23rewr.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "juvqfXlKkMJHURwyQZy5L_BFt3LhPxYuGrd0Ja0DzBI",
+          "short_id": "14f827c3"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】v4🇰🇷首尔03 · 移动",
+      "type": "vless",
+      "server": "gi9euy5n.hdysxlh.site",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "kr.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "XZUJ7Y78I_ZUj3ZbaLqIHqN5Zu7mlLQ1ZTG66Undjnw",
+          "short_id": "21e95daf"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】v4🇸🇬新加坡02",
+      "type": "vless",
+      "server": "k6g67xw9.hdykczodq.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "sg.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "zMfrHOODzhlpJunKuA1OmPF-_dpnX6VYURFNVckflgA",
+          "short_id": "62966ba7"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】🇹🇼台湾家宽01 · 稳定",
+      "type": "vless",
+      "server": "t74u63pze.d23dr23rewr.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.mfa.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "imJzCtOlartTzG2bQDuJa2n5rxLpNm20GdmhJttf6Wg",
+          "short_id": "bbdef905"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "firefox"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】🇹🇼台湾家宽01 · 加速",
+      "type": "hysteria2",
+      "server": "t74u63pze.d23dr23rewr.shop",
+      "server_port": 443,
+      "password": "71137e128cc43c03d4178f50c1b1826f",
+      "obfs": {
+        "type": "salamander",
+        "password": "P42UFbiTloVnXMj27uC0D_DHhmyaYdVh"
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "www.mofcom.gov.cn",
+        "insecure": true
+      },
+      "server_ports": [
+        "20000:30000"
+      ]
+    },
+    {
+      "tag": "【精品】🇯🇵日本家宽中转01 ×5",
+      "type": "vless",
+      "server": "d96exdzxr.fjierju3.shop",
+      "server_port": 48855,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "1HlY5zDxifq6ep2s3vC3EoX8Q_mOYfbvC1blJ5AWzCY",
+          "short_id": "a4036522"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】🇺🇸美国家宽中转01 ×5",
+      "type": "vless",
+      "server": "d96exdzxr.fjierju3.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "1HlY5zDxifq6ep2s3vC3EoX8Q_mOYfbvC1blJ5AWzCY",
+          "short_id": "a4036522"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】🇻🇳越南家宽中转01 ×5",
+      "type": "vless",
+      "server": "d96exdzxr.fjierju3.shop",
+      "server_port": 37642,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "1HlY5zDxifq6ep2s3vC3EoX8Q_mOYfbvC1blJ5AWzCY",
+          "short_id": "a4036522"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "firefox"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】🇰🇷韩国家宽中转01 ×5",
+      "type": "vless",
+      "server": "d96exdzxr.fjierju3.shop",
+      "server_port": 26696,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "1HlY5zDxifq6ep2s3vC3EoX8Q_mOYfbvC1blJ5AWzCY",
+          "short_id": "a4036522"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】v6🇯🇵东京02",
+      "type": "vless",
+      "server": "jbgcgtyugm-v6.f3rfefwer2.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "xPJThOZ-LKW-Zh3lobhA3Bxk8Zq9WZMq6cX4M2lCRhM",
+          "short_id": "acc2ef4e"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "edge"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】v6🇯🇵东京03",
+      "type": "vless",
+      "server": "9u4m043m-v6.d23dr23rewr.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "juvqfXlKkMJHURwyQZy5L_BFt3LhPxYuGrd0Ja0DzBI",
+          "short_id": "14f827c3"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】v6🇰🇷首尔03 · 移动",
+      "type": "vless",
+      "server": "gi9euy5n-v6.hdysxlh.site",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "kr.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "XZUJ7Y78I_ZUj3ZbaLqIHqN5Zu7mlLQ1ZTG66Undjnw",
+          "short_id": "21e95daf"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【精品】v6🇸🇬新加坡02",
+      "type": "vless",
+      "server": "k6g67xw9-v6.hdykczodq.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "sg.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "zMfrHOODzhlpJunKuA1OmPF-_dpnX6VYURFNVckflgA",
+          "short_id": "62966ba7"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【高速】🇯🇵东京07 · 稳定",
+      "type": "vless",
+      "server": "85fgayf81r.dfewf2ef2.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "eIXsxQ12rQLTU6mu1esUpDl-2idBIdQdvTfR7F-NjyU",
+          "short_id": "6663a017"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【高速】🇯🇵东京07 · 加速",
+      "type": "hysteria2",
+      "server": "85fgayf81r.dfewf2ef2.shop",
+      "server_port": 443,
+      "password": "71137e128cc43c03d4178f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "45vyk9tt9.dfewf2ef2.shop",
+        "insecure": true
+      }
+    },
+    {
+      "tag": "【高速】🇸🇬新加坡10 · 稳定",
+      "type": "vless",
+      "server": "q90t5amhq7.dfewf2ef2.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "sg.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "WMJQMH9nvqGkYvtTL-0A6E6xXV1HntdxP1h6iW_ruhI",
+          "short_id": "752331d3"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【高速】🇸🇬新加坡10 · 加速",
+      "type": "hysteria2",
+      "server": "q90t5amhq7.dfewf2ef2.shop",
+      "server_port": 443,
+      "password": "71137e128cc43c03d4178f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "onnguquf3.dfewf2ef2.shop",
+        "insecure": true
+      }
+    },
+    {
+      "tag": "【百G下载专线】单日超百G专用02 · 稳定",
+      "type": "vless",
+      "server": "38i989vy2v.asdwed2.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "us.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "CtFW1Ul7dVjNCH-6ZqH_Y8A3s-rOQGbyZh9TsCuj3C8",
+          "short_id": "37069db4"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【百G下载专线】单日超百G专用02 · 加速",
+      "type": "hysteria2",
+      "server": "38i989vy2v.asdwed2.shop",
+      "server_port": 443,
+      "password": "71137e128cc43c03d4178f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "gbbzvcomz.asdwed2.shop",
+        "insecure": true
+      }
+    },
+    {
+      "tag": "【高速】v6🇯🇵东京07 · 稳定",
+      "type": "vless",
+      "server": "85fgayf81r-v6.dfewf2ef2.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "eIXsxQ12rQLTU6mu1esUpDl-2idBIdQdvTfR7F-NjyU",
+          "short_id": "6663a017"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【高速】v6🇯🇵东京07 · 加速",
+      "type": "hysteria2",
+      "server": "85fgayf81r-v6.dfewf2ef2.shop",
+      "server_port": 443,
+      "password": "71137e128cc43c03d4178f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "45vyk9tt9.dfewf2ef2.shop",
+        "insecure": true
+      }
+    },
+    {
+      "tag": "【高速】v6🇸🇬新加坡10 · 稳定",
+      "type": "vless",
+      "server": "q90t5amhq7-v6.dfewf2ef2.shop",
+      "server_port": 443,
+      "uuid": "71137e12-8cc4-3c03-d417-8f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "sg.china-embassy.gov.cn",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "WMJQMH9nvqGkYvtTL-0A6E6xXV1HntdxP1h6iW_ruhI",
+          "short_id": "752331d3"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "【高速】v6🇸🇬新加坡10 · 加速",
+      "type": "hysteria2",
+      "server": "q90t5amhq7-v6.dfewf2ef2.shop",
+      "server_port": 443,
+      "password": "71137e128cc43c03d4178f50c1b1826f",
+      "tls": {
+        "enabled": true,
+        "server_name": "onnguquf3.dfewf2ef2.shop",
+        "insecure": true
+      }
+    },
+    {
+      "tag": "🇯🇵日本高速01|CTCU|0.5x",
+      "type": "vless",
+      "server": "cfyes.7770006.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp1-lx.7770006.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "jp1-lx.7770006.xyz"
+        },
+        "path": "/liangxin/data/jp"
+      }
+    },
+    {
+      "tag": "🇯🇵日本高速02|CTCU|0.5x",
+      "type": "vless",
+      "server": "cfyes.7770006.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp2-lx.7770006.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "jp2-lx.7770006.xyz"
+        },
+        "path": "/liangxin/data"
+      }
+    },
+    {
+      "tag": "🇯🇵日本高速03|CTCU|0.5x",
+      "type": "vless",
+      "server": "cfyes.7770006.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp3-lx.7770006.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "jp3-lx.7770006.xyz"
+        },
+        "path": "/liangxin/dash/jp"
+      }
+    },
+    {
+      "tag": "🇭🇰香港高速01|BGP|CMCU",
+      "type": "vless",
+      "server": "aws-link1.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "fastcdn.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "TF960L2RQcljFhnd6GKHRO82TGpefFLT25BY-KSuwxA",
+          "short_id": "c8660f6e"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇭🇰香港高速02|BGP|CMCU",
+      "type": "vless",
+      "server": "aws-link2.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "fastcdn.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "ypy2n5s98wb2NQfVnOG_nvyXk329g_PAZCTerKcMi28",
+          "short_id": "6afd82c0"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇭🇰香港高速03|BGP|CMCU",
+      "type": "vless",
+      "server": "aws-link3.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.lamer.com.hk",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "ux5T2jsYXnAMuf4eILTucbcX1xd1OwocOEkYetmUyAs",
+          "short_id": "3206e665"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇭🇰香港高速04|BGP|CMCU",
+      "type": "vless",
+      "server": "aws-link4.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.lamer.com.hk",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "wlh6mFICApoUIVqqQRBbS7o5X3sveqUJCRc54bH0XSg",
+          "short_id": "a31b59fe"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇭🇰香港高速05|BGP|CMCU",
+      "type": "vless",
+      "server": "aws-link5.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "fastcdn.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "HfZeg7YPEWJMQKBXctbNZBuBAk1CW98FoJ7AEyCEdQQ",
+          "short_id": "a49232a7"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇸🇬新加坡高速01|BGP|CTCUCM",
+      "type": "vless",
+      "server": "aws-link7.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "fastcdn.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "w7AGIp_u4slcX3JotLyiuaT05lawuzU3f1eL88RI53c",
+          "short_id": "1d77a374"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇸🇬新加坡高速02|BGP|CTCUCM",
+      "type": "vless",
+      "server": "aws-link8.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "vDrdqD70aoQOIU5P5UU-h2h9wCu_tEOD4pGu8NOGvzA",
+          "short_id": "55c73a28"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇸🇬新加坡高速03|BGP|CTCUCM",
+      "type": "vless",
+      "server": "aws-link9.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "ncsES25G1Nj31aY0kdaNrooqQOqqqaHLk8zbF2b4BGw",
+          "short_id": "bef8fff6"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇸🇬新加坡高速04|BGP|CTCUCM",
+      "type": "vless",
+      "server": "aws-link30.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.lamer.com.hk",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "NQboj96aHW_domplSIfIBqJpAnNN8rZokNYa-W-NdAo",
+          "short_id": "fa6fb544"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇸🇬新加坡高速05|BGP|CTCUCM",
+      "type": "vless",
+      "server": "aws-link31.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "download-porter.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "wXayfckurSM2zWeis7OAL_QVGm9wBLr0WYp2zFtJFAE",
+          "short_id": "c7487aeb"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇸🇬新加坡高速06|BGP|CTCU",
+      "type": "vless",
+      "server": "cfyes.7770008.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "lx-sg1.7770006.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "lx-sg1.7770006.xyz"
+        },
+        "path": "/liangxin/sg1"
+      }
+    },
+    {
+      "tag": "🇸🇬新加坡高速07|BGP|CTCU",
+      "type": "vless",
+      "server": "cfyes.7770008.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "lx-sg1.7770006.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "lx-sg1.7770006.xyz"
+        },
+        "path": "/liangxin/sg1"
+      }
+    },
+    {
+      "tag": "🇸🇬新加坡高速08|BGP|CTCU",
+      "type": "vless",
+      "server": "cfyes.7770008.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "lx-sg1.7770006.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "lx-sg1.7770006.xyz"
+        },
+        "path": "/liangxin/sg1"
+      }
+    },
+    {
+      "tag": "🇯🇵日本高速01|BGP|CUCM",
+      "type": "vless",
+      "server": "aws-link13.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "download-porter.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "AYnt6YQxdEGfpWjo25H9ZvgPp_WxRbGWSkaptwTZJ3M",
+          "short_id": "131baaed"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇯🇵日本高速02|BGP|CUCM",
+      "type": "vless",
+      "server": "aws-link14.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "download-porter.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "-nx1roqVG90gja9-412UcxR7tqdtdKqxuSHsSh03wm4",
+          "short_id": "93d482c0"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇯🇵日本高速03|BGP|CUCM",
+      "type": "vless",
+      "server": "aws-link19.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "download-porter.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "p6pNXigacmPazS1t76m66ia0DcFgAxOshOiPgzVvNGs",
+          "short_id": "44099498"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇯🇵日本高速04|BGP|CUCM",
+      "type": "vless",
+      "server": "aws-link20.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "download-porter.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "QE5l0RUqs4OsH3j3u_xHm06-4NlILmQivZUJqiEx11o",
+          "short_id": "6314e825"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇯🇵日本高速05|BGP|CUCM",
+      "type": "vless",
+      "server": "aws-link23.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "download-porter.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "dLmUAqcdy4Z7iucApd9zjOhkXTjl-xt_eHumShIYW0c",
+          "short_id": "ba826a54"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇺🇸美国高速01|CTCU|0.1x",
+      "type": "vless",
+      "server": "cfyes.777078.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "lx-us1.777096.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "lx-us1.777096.xyz"
+        },
+        "path": "/liangxin/us"
+      }
+    },
+    {
+      "tag": "🇺🇸美国高速02|CTCU|0.1x",
+      "type": "vless",
+      "server": "cfyes.777078.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "lx-us2.777096.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "lx-us2.777096.xyz"
+        },
+        "path": "/liangxin/us"
+      }
+    },
+    {
+      "tag": "🇺🇸美国高速03|CTCU|0.1x",
+      "type": "vless",
+      "server": "cfyes.777078.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "lx-us3.777096.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "lx-us3.777096.xyz"
+        },
+        "path": "/liangxin/us"
+      }
+    },
+    {
+      "tag": "🇺🇸美国高速04|CTCU|0.1x",
+      "type": "vless",
+      "server": "cfyes.777078.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "lx-us4.777096.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "lx-us4.777096.xyz"
+        },
+        "path": "/liangxin/us"
+      }
+    },
+    {
+      "tag": "🇺🇸美国高速05|CTCU|0.1x",
+      "type": "vless",
+      "server": "cfyes.777078.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "lx-us5.777096.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "lx-us5.777096.xyz"
+        },
+        "path": "/liangxin/us"
+      }
+    },
+    {
+      "tag": "🇬🇧英国伦敦01|CTCU|0.1x",
+      "type": "vless",
+      "server": "cfyes.777078.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "gb-lx.777096.xyz",
+        "insecure": false,
+        "utls": {
+          "enabled": true,
+          "fingerprint": "ios"
+        }
+      },
+      "transport": {
+        "type": "ws",
+        "headers": {
+          "Host": "gb-lx.777096.xyz"
+        },
+        "path": "/liangxin/gb1"
+      }
+    },
+    {
+      "tag": "🇬🇧英国伦敦02|CTCU|0.1x",
+      "type": "vless",
+      "server": "62.164.143.252",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "download-porter.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "a9I2uA3NNZA6uBAe3Tui9vZ8CG5MrMaYOifWrAdc0zg",
+          "short_id": "a8609be8"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇨🇳台湾高速01|BGP|流媒体",
+      "type": "vless",
+      "server": "aws-link28.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "download-porter.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "I0KCN29MUCJ9CnUptlwBK4Nr-NZZUNh0bQj5aXxKrDY",
+          "short_id": "0b03cf9a"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇺🇸美国洛杉矶01|流媒体|0.01x",
+      "type": "vless",
+      "server": "lxyus1.777078.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "ulU6wfyain_FQnYt23NGunTAfBQNLhIBY49mvekiQB0",
+          "short_id": "ca032f81"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇺🇸美国洛杉矶02|流媒体|0.01x",
+      "type": "vless",
+      "server": "lxyus3.777078.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "paFz5M87V_EcKgUk7C9MlHYCTkOMLTNVe-h-6mSHOAk",
+          "short_id": "cffc91ca"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    },
+    {
+      "tag": "🇸🇬新加坡专线01|BGP|流媒体",
+      "type": "hysteria2",
+      "server": "66.90.98.35",
+      "server_port": 60000,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "K2ybdbLvkD++Zu6R0YAZQd6g3bVClQWuO85l4vsXrUU="
+        ]
+      },
+      "server_ports": [
+        "60000:65530"
+      ]
+    },
+    {
+      "tag": "🇸🇬新加坡专线02|BGP|流媒体",
+      "type": "hysteria2",
+      "server": "66.90.98.35",
+      "server_port": 60000,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "K2ybdbLvkD++Zu6R0YAZQd6g3bVClQWuO85l4vsXrUU="
+        ]
+      },
+      "server_ports": [
+        "60000:65530"
+      ]
+    },
+    {
+      "tag": "🇯🇵日本专线01|BGP|流媒体",
+      "type": "hysteria2",
+      "server": "aws-linkhy15.lxyun.xyz",
+      "server_port": 60000,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "bilibili-jp.biliimg.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "lbic8lbKWABvjS8JC8imyomzhfQkhS6CtZ8q84SxQtc="
+        ]
+      },
+      "server_ports": [
+        "60000:65530"
+      ]
+    },
+    {
+      "tag": "🇯🇵日本专线02|BGP|流媒体",
+      "type": "hysteria2",
+      "server": "aws-linkhy16.lxyun.xyz",
+      "server_port": 60000,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "bilibili-jp2.biliimg.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "lbic8lbKWABvjS8JC8imyomzhfQkhS6CtZ8q84SxQtc="
+        ]
+      },
+      "server_ports": [
+        "60000:65530"
+      ]
+    },
+    {
+      "tag": "🇯🇵日本专线03|BGP|流媒体",
+      "type": "hysteria2",
+      "server": "aws-linkhy17.lxyun.xyz",
+      "server_port": 60000,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "bilibili-jp3.biliimg.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "pS7uhmnZI2CpE6P8EBFX4r3BgpR6N3gxq7zMMZKN7M4="
+        ]
+      },
+      "server_ports": [
+        "60000:65530"
+      ]
+    },
+    {
+      "tag": "🇯🇵日本专线04|BGP|流媒体",
+      "type": "hysteria2",
+      "server": "aws-linkhy18.lxyun.xyz",
+      "server_port": 60000,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "bilibili-jp4.biliimg.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "pS7uhmnZI2CpE6P8EBFX4r3BgpR6N3gxq7zMMZKN7M4="
+        ]
+      },
+      "server_ports": [
+        "60000:65530"
+      ]
+    },
+    {
+      "tag": "🇬🇧英国伦敦01|流媒体|0.1x",
+      "type": "hysteria2",
+      "server": "62.164.143.251",
+      "server_port": 60000,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "bilibili-gb.biliimg.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "99g32aj9R65PGN5ackMPsC9+TG43qII9uSmh4bh5KqE="
+        ]
+      },
+      "server_ports": [
+        "60000:65530"
+      ]
+    },
+    {
+      "tag": "🇬🇧英国伦敦02|流媒体|0.1x",
+      "type": "hysteria2",
+      "server": "62.164.143.251",
+      "server_port": 60000,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "bilibili-gb.biliimg.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "99g32aj9R65PGN5ackMPsC9+TG43qII9uSmh4bh5KqE="
+        ]
+      },
+      "server_ports": [
+        "60000:65530"
+      ]
+    },
+    {
+      "tag": "🇺🇸美国01|流媒体|0.1x",
+      "type": "hysteria2",
+      "server": "lxyus1.777078.xyz",
+      "server_port": 443,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "SxDwkMc+XYQdVvgTc7VhaP1Eapat+FQnc4xu9sQUsBs="
+        ]
+      }
+    },
+    {
+      "tag": "🇺🇸美国02|流媒体|0.1x",
+      "type": "hysteria2",
+      "server": "lxyus2.777078.xyz",
+      "server_port": 443,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "WPLfnkRFZfcbzfYkBp1R3tTWmbZI1Z8b8ZfpqshZubw="
+        ]
+      }
+    },
+    {
+      "tag": "🇺🇸美国03|流媒体|0.1x",
+      "type": "hysteria2",
+      "server": "lxyus3.777078.xyz",
+      "server_port": 443,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "7pYVkPlVjCTO8C5E0fVOnNIfySmuYn8uGP5bPWfKVWE="
+        ]
+      }
+    },
+    {
+      "tag": "🇺🇸美国04|流媒体|0.1x",
+      "type": "hysteria2",
+      "server": "lxyus4.777078.xyz",
+      "server_port": 443,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "iosapps.itunes.apple.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "TfdChi+59Sn4QQSP+ZqRSuLOg8v6E8zxVhj3K8MvJlA="
+        ]
+      }
+    },
+    {
+      "tag": "🇺🇸美国05|流媒体|0.1x",
+      "type": "hysteria2",
+      "server": "203.10.97.121",
+      "server_port": 60000,
+      "password": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "www.apple.com",
+        "insecure": true,
+        "certificate_sha256": [
+          "eINHK2NLk6fsCaAg/b1LGsewrMx1aQKN+utUxjhGd8E="
+        ]
+      },
+      "server_ports": [
+        "60000:65530"
+      ]
+    },
+    {
+      "tag": "🇨🇳台湾高速02|BGP|流媒体",
+      "type": "vless",
+      "server": "aws-link62.lxyun.xyz",
+      "server_port": 443,
+      "uuid": "a05078d1-4568-4cd9-bbe3-47c8b7224918",
+      "tls": {
+        "enabled": true,
+        "server_name": "download-porter.hoyoverse.com",
+        "insecure": false,
+        "reality": {
+          "enabled": true,
+          "public_key": "BbGC1BZ5U8aNMklg5wKBTwgPdLSWZjBYb1KL3HWsCA0",
+          "short_id": "e5e319f4"
+        },
+        "utls": {
+          "enabled": true,
+          "fingerprint": "safari"
+        }
+      },
+      "flow": "xtls-rprx-vision"
+    }
   ],
   "services": [
     {
@@ -149,6 +2350,10 @@
     }
   ],
   "experimental": {
-    "cache_file": {"enabled": true, "store_fakeip": true, "store_dns": true}
+    "cache_file": {
+      "enabled": true,
+      "store_fakeip": true,
+      "store_dns": true
+    }
   }
 }
